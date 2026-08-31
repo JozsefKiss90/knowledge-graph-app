@@ -6,7 +6,17 @@ import useCordisFieldCalls from "./useCordisFieldCalls";
 import { getDatasetConfigForId } from "../../NodeDetalParts/useNodeDetail";
 
 const fmt = (n) => (n || 0).toLocaleString();
-const pct = (share) => Math.round((share || 0) * 100);
+// A share as a display percentage — deep-tree relevance bars and shares live well below 1%, so keep one
+// decimal under 10% and never round a real share down to a flat "0".
+const pctFine = (share) => {
+  const v = (share || 0) * 100;
+  if (v === 0) return "0";
+  if (v < 0.1) return "<0.1";
+  return String(v >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
+};
+// The field's relevance bar: min(absolute floor, lift × prevalence), served by the backend; older cached
+// responses only carry the absolute floor.
+const relevanceBar = (d) => (d.effectiveFloor != null ? d.effectiveFloor : d.relevanceFloor);
 
 // One field row + its (lazily rendered) descendants. The label selects the field (loads its calls); the
 // ▸/▾ toggle expands/collapses. Synthetic gap nodes (ancestor codes never classified directly) show their
@@ -107,8 +117,8 @@ export default function CordisFieldExplorer() {
       <div className="cordis-fields__hint">
         Browse EU-funded research fields (EuroSciVoc) and the Horizon Europe calls funded in each. A project
         can sit in several fields, so counts overlap across branches. Calls are ranked by how much of their
-        funded research falls in the field; loosely-related ones are trimmed. These are EU-funded
-        participation counts — not scientific quality or impact.
+        funded research falls in the field; ones no more focused on it than the EU-wide baseline are
+        trimmed. These are EU-funded participation counts — not scientific quality or impact.
       </div>
 
       {loading ? (
@@ -149,8 +159,8 @@ export default function CordisFieldExplorer() {
               (selected.fieldCallCount || 0) > 0 ? (
                 <div className="cordis-fields__calls-empty">
                   {fmt(selected.fieldCallCount)} call{selected.fieldCallCount === 1 ? "" : "s"} touch this
-                  field, but in each fewer than {pct(selected.relevanceFloor)}% of the call’s funded projects
-                  fall here — only loosely related, so none are shown as relevant.
+                  field, but none clears its relevance bar ({pctFine(relevanceBar(selected))}% of a call’s
+                  funded projects) — only loosely related, so none are shown as relevant.
                 </div>
               ) : (
                 <div className="cordis-fields__calls-empty">
@@ -165,13 +175,25 @@ export default function CordisFieldExplorer() {
                     className="cordis-fields__calls-total"
                     title={`Ranked by relevance — the share of each call’s classified funded projects that fall in this field`}
                   >
-                    most relevant first
+                    {selected.fallbackLoose ? "most related first" : "most relevant first"}
                   </span>
                 </div>
+                {selected.fallbackLoose ? (
+                  <div className="cordis-fields__calls-fallback">
+                    None of the {fmt(selected.fieldCallCount)} touching call
+                    {selected.fieldCallCount === 1 ? "" : "s"} clears this field’s relevance bar (
+                    {pctFine(relevanceBar(selected))}% of a call’s funded projects
+                    {selected.liftThreshold && selected.effectiveFloor != null &&
+                    selected.effectiveFloor < selected.relevanceFloor
+                      ? ` — ${selected.liftThreshold}× the field’s overall share of EU-funded research`
+                      : ""}
+                    ). Showing the most related; judge by each call’s share.
+                  </div>
+                ) : null}
                 <ul className="cordis-fields__calls-list">
                   {(selected.calls || []).map((c) => {
                     const graphName = getDatasetConfigForId(c.id).graphName;
-                    const share = pct(c.share);
+                    const share = pctFine(c.share);
                     return (
                       <li key={c.id} className="cordis-fields__call-row">
                         <div className="cordis-fields__call-main">
@@ -192,7 +214,9 @@ export default function CordisFieldExplorer() {
                           className="cordis-fields__call-count"
                           title={`${share}% relevance — ${fmt(c.projectCount)} of ${fmt(
                             c.callProjectCount
-                          )} of this call’s classified funded projects are in this field`}
+                          )} of this call’s classified funded projects are in this field${
+                            c.lift != null ? ` (${c.lift}× the field’s overall share)` : ""
+                          }`}
                         >
                           {share}% &middot; {fmt(c.projectCount)} proj
                         </span>
@@ -200,7 +224,17 @@ export default function CordisFieldExplorer() {
                     );
                   })}
                 </ul>
-                {selected.capped || (selected.hiddenIncidental || 0) > 0 ? (
+                {selected.fallbackLoose ? (
+                  (() => {
+                    const notShown = (selected.hiddenIncidental || 0) - (selected.calls || []).length;
+                    return notShown > 0 ? (
+                      <div className="cordis-fields__calls-capped">
+                        {fmt(notShown)} more touching call{notShown === 1 ? "" : "s"} not shown (even less
+                        related).
+                      </div>
+                    ) : null;
+                  })()
+                ) : selected.capped || (selected.hiddenIncidental || 0) > 0 ? (
                   <div className="cordis-fields__calls-capped">
                     {selected.capped
                       ? `Showing the top ${fmt((selected.calls || []).length)} of ${fmt(
@@ -210,7 +244,7 @@ export default function CordisFieldExplorer() {
                     {(selected.hiddenIncidental || 0) > 0
                       ? `${fmt(selected.hiddenIncidental)} loosely-related call${
                           selected.hiddenIncidental === 1 ? "" : "s"
-                        } hidden (under ${pct(selected.relevanceFloor)}% of their funded projects fall in this field).`
+                        } hidden (below the field’s relevance bar of ${pctFine(relevanceBar(selected))}%).`
                       : null}
                   </div>
                 ) : null}

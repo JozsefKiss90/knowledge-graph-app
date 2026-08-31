@@ -671,6 +671,19 @@ FIELD_CALLS_CAP = 100   # bound the per-field call set; disclosed via relevantCa
 # fields via a single tangential project. Calls below the floor are disclosed as "loosely related, hidden",
 # never silently dropped, and the per-call share is shown so the user can judge.
 FIELD_CALLS_RELEVANCE_FLOOR = 0.2
+# A fixed absolute floor is scale-DEPENDENT: for specific (deep-tree) fields no call can reach it — a call
+# funding hundreds of projects never has 20% of them in e.g. "5G" — so the bar a call must clear is
+# ``min(FLOOR, LIFT × prevalence)`` where prevalence = the field's share of ALL classified funded projects.
+# "Relevant" then means *enriched in this field vs the EU-wide baseline* (lift), which works identically at
+# every tree depth; the absolute floor survives only as a cap so trivially-passable bars on very broad
+# fields (prevalence 0.5+) don't inflate the threshold beyond the original 20%.
+FIELD_CALLS_LIFT = 3.0
+# Enrichment on one project is noise, and the single-tangential-project leak was the floor's original
+# target — so relevance additionally needs at least this many of the call's projects in the field.
+FIELD_CALLS_MIN_SUPPORT = 2
+# When nothing meets the bar, fall back to the top N most-related touching calls, flagged ``fallbackLoose``
+# so the UI labels them honestly instead of showing an empty state.
+FIELD_CALLS_FALLBACK_N = 15
 
 
 def _field_segments(code):
@@ -759,7 +772,9 @@ def _build_field_tree(rows):
                   key=lambda x: (-x["projectCount"], (x["title"] or x["code"] or "").lower()))
 
 
-def _rank_field_calls(rows, floor=FIELD_CALLS_RELEVANCE_FLOOR, cap=FIELD_CALLS_CAP):
+def _rank_field_calls(rows, prevalence=0.0, floor=FIELD_CALLS_RELEVANCE_FLOOR, cap=FIELD_CALLS_CAP,
+                      lift=FIELD_CALLS_LIFT, min_support=FIELD_CALLS_MIN_SUPPORT,
+                      fallback_n=FIELD_CALLS_FALLBACK_N):
     """Rank a field's candidate calls by RELEVANCE and trim the ones only incidentally related. Pure (no DB)
     -> unit-testable offline, like ``_build_field_tree`` / ``_aggregate_call_trend``.
 
@@ -771,20 +786,35 @@ def _rank_field_calls(rows, floor=FIELD_CALLS_RELEVANCE_FLOOR, cap=FIELD_CALLS_C
     by absolute ``projectCount`` lets a broad call surface in every field a single tangential project
     touches; ranking by share keeps the calls a field is genuinely about on top.
 
-    Calls below ``floor`` are dropped as incidental (disclosed to the user via the returned hidden count, not
-    silently); the rest are sorted by share desc (then in-field count, then name) and capped at ``cap``.
-    Returns ``(calls, relevant_count, hidden_incidental)`` where ``calls`` carry an added ``share`` float.
+    The bar a call must clear is SCALE-INVARIANT: ``effective_floor = min(floor, lift × prevalence)`` where
+    ``prevalence`` is the field's share of all classified funded projects — i.e. a relevant call is one
+    *enriched* in the field vs the EU-wide baseline, with the absolute ``floor`` only capping the bar on
+    very broad fields. A call additionally needs ``min_support`` in-field projects (enrichment on one
+    project is the tangential-leak noise the bar exists to kill). Calls below the bar are dropped as
+    incidental (disclosed via the returned hidden count, not silently); the rest are sorted by share desc
+    (then in-field count, then name) and capped at ``cap``. When NO call clears the bar, the top
+    ``fallback_n`` most-related calls are returned instead and flagged as a fallback — the panel should
+    never dead-end on a field that real calls demonstrably touch.
+
+    Returns ``(calls, relevant_count, hidden_incidental, fallback, effective_floor)`` where ``calls`` carry
+    added ``share`` and ``lift`` values and ``fallback`` is True iff the returned calls are all below the
+    bar. With ``prevalence`` unknown (<= 0) the bar degrades to the absolute ``floor`` alone.
     """
+    effective_floor = min(floor, lift * prevalence) if prevalence > 0 else floor
     enriched = []
     for r in rows:
         total = r.get("callProjectCount") or 0
         in_field = r.get("projectCount") or 0
         share = (in_field / total) if total > 0 else 0.0
-        enriched.append({**r, "share": share})
-    relevant = [r for r in enriched if r["share"] >= floor]
+        enriched.append({**r, "share": share,
+                         "lift": (round(share / prevalence, 1) if prevalence > 0 else None)})
+    enriched.sort(key=lambda r: (-r["share"], -(r.get("projectCount") or 0), (r.get("name") or "").lower()))
+    relevant = [r for r in enriched
+                if r["share"] >= effective_floor and (r.get("projectCount") or 0) >= min_support]
     hidden_incidental = len(enriched) - len(relevant)
-    relevant.sort(key=lambda r: (-r["share"], -(r.get("projectCount") or 0), (r.get("name") or "").lower()))
-    return relevant[:cap], len(relevant), hidden_incidental
+    if relevant:
+        return relevant[:cap], len(relevant), hidden_incidental, False, effective_floor
+    return enriched[:fallback_n], 0, hidden_incidental, bool(enriched), effective_floor
 
 
 @router.get("/field-tree")
@@ -832,10 +862,14 @@ def field_calls(code: str):
 
     Calls are ranked by RELEVANCE, not raw count: each call carries ``projectCount`` (its distinct funded
     projects classified in the field) and ``callProjectCount`` (its distinct funded projects with ANY
-    EuroSciVoc classification); the share between them drives the ranking (see ``_rank_field_calls``). Calls
-    whose share is below ``FIELD_CALLS_RELEVANCE_FLOOR`` are only incidentally related and are trimmed —
-    disclosed via ``hiddenIncidental`` (never silently dropped). The remaining list is capped at
-    ``FIELD_CALLS_CAP``; ``capped`` is true only when the relevant-call count exceeds what was returned.
+    EuroSciVoc classification); the share between them drives the ranking (see ``_rank_field_calls``). The
+    relevance bar is scale-invariant — ``effectiveFloor = min(FIELD_CALLS_RELEVANCE_FLOOR, FIELD_CALLS_LIFT
+    × fieldPrevalence)`` — so "relevant" means enriched vs the field's EU-wide baseline at every tree depth.
+    Calls below the bar are only incidentally related and are trimmed — disclosed via ``hiddenIncidental``
+    (never silently dropped). The remaining list is capped at ``FIELD_CALLS_CAP``; ``capped`` is true only
+    when the relevant-call count exceeds what was returned. When no call clears the bar, the top
+    ``FIELD_CALLS_FALLBACK_N`` most-related calls are returned with ``fallbackLoose`` true so the UI can
+    label them instead of dead-ending (see ``_rank_field_calls``).
     """
     def _compute():
         s = SOURCE_TAG
@@ -850,6 +884,15 @@ def field_calls(code: str):
             "WHERE rf.code = $code OR rf.code STARTS WITH $prefix "
             "RETURN count(DISTINCT pr) AS projects",
             {"code": code, "prefix": prefix, "s": s},
+        )
+        # The relevance bar's baseline: distinct classified funded projects across ALL calls. Field
+        # prevalence = the head count over this — how much of EU-funded classified research sits in the
+        # field at all (a global constant per source; rides inside the same cached compute).
+        classified = db.query(
+            "MATCH (:Call)-[:HAS_FUNDED_PROJECT]->(pr:CordisProject {source:$s})"
+            "-[:CLASSIFIED_AS]->(:ResearchField {source:$s}) "
+            "RETURN count(DISTINCT pr) AS classified",
+            {"s": s},
         )
         # One row per call that touches the field, carrying both the in-field project count and the call's
         # total classified-project count (the relevance denominator). Ranking/trimming is done in the pure
@@ -868,17 +911,26 @@ def field_calls(code: str):
             {"code": code, "prefix": prefix, "s": s},
         )
         h = head[0] if head else {}
-        calls, relevant_count, hidden_incidental = _rank_field_calls(rows)
+        field_projects = h.get("projects") or 0
+        classified_total = (classified[0].get("classified") or 0) if classified else 0
+        prevalence = (field_projects / classified_total) if classified_total > 0 else 0.0
+        calls, relevant_count, hidden_incidental, fallback, effective_floor = _rank_field_calls(
+            rows, prevalence=prevalence)
         return {
             "code": code,
             "title": (title_row[0]["title"] if title_row else None),
-            "fieldProjectCount": (h.get("projects") or 0),
+            "fieldProjectCount": field_projects,
+            "fieldPrevalence": prevalence,          # field's share of all classified funded projects
             "fieldCallCount": len(rows),            # all calls that touch the field
-            "relevantCallCount": relevant_count,    # calls meeting the relevance floor
+            "relevantCallCount": relevant_count,    # calls clearing the relevance bar
             "calls": calls,
             "returnedCount": len(calls),
-            "hiddenIncidental": hidden_incidental,  # touching but below the floor (disclosed, not silent)
+            "hiddenIncidental": hidden_incidental,  # touching but below the bar (disclosed, not silent)
+            "fallbackLoose": fallback,              # no call cleared the bar; calls = top-N most related, labeled in UI
             "relevanceFloor": FIELD_CALLS_RELEVANCE_FLOOR,
+            "effectiveFloor": effective_floor,      # min(floor, lift × prevalence) — the bar actually applied
+            "liftThreshold": FIELD_CALLS_LIFT,
+            "minSupport": FIELD_CALLS_MIN_SUPPORT,
             "cap": FIELD_CALLS_CAP,
             # capped iff the cap (not the floor) hides relevant calls — keeps the two disclosures distinct.
             "capped": relevant_count > len(calls),

@@ -173,7 +173,8 @@
       "PowerShell(node .claude/skills/impeccable/scripts/context.mjs)",
       "Bash(echo \"EXIT:$?\")",
       "Bash(curl -s -o /dev/null -w \"3000:%{http_code}\\\\n\" http://localhost:3000)",
-      "Bash(curl -s -o /dev/null -w \"8000:%{http_code}\\\\n\" http://localhost:8000/docs)"
+      "Bash(curl -s -o /dev/null -w \"8000:%{http_code}\\\\n\" http://localhost:8000/docs)",
+      "Read(//c/Code/knowledge-graph-app/frontend/**)"
     ]
   },
   "hooks": {
