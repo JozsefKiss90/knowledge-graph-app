@@ -264,7 +264,7 @@ export default function NestedGraphController({
 
       const raw = loadFromStore?.(programmeKey);
       const built = raw ? buildElements(raw) : { nodeElements: [], edgeElements: [] };
-      const elements = collapseSingleCallDestinations(built);
+      const elements = collapseSingleCallDestinations(built, programmeKey);
 
       setLevels((prev) => [...prev, { key: programmeKey, title: programmeKey, graphName: programmeKey, elements }]);
       lastAppliedTargetRef.current = programmeKey;

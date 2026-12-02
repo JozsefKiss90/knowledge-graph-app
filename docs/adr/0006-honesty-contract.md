@@ -17,7 +17,7 @@ the absence of an odds feature.
 4. **Awards, never odds.** CORDIS records awards, not applications — so no funded-rate, success
    probability, or winnability is shown or implied (companion to ADR-0002 #4: ranking ≠ verdict).
 5. **Advertised never wears an Awarded label.** Indicative work-programme money is never labelled
-   "committed," "awarded," or "spent" (CONTEXT.md's _Avoid_ lists are binding on UI copy); awarded
+   "committed," "awarded," or "spent" (GLOSSARY.md's _Avoid_ lists are binding on UI copy); awarded
    CORDIS euros are labelled as awarded.
 6. **Scope disclosed: EU-funded only.** Absence of evidence is not evidence of no activity — a field
    or organisation may thrive on other funders — and the UI says so wherever that inference is

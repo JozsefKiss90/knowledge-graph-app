@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6b911fb5-a106-4cdc-8217-e1b41c7d42ed",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-vision-and-brand-20261126-140414\\candidate.archify.md",
+  "output": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-vision-and-brand-20261126-140414\\vision-and-brand.html",
+  "specification": {
+    "sha256": "d388d368a75c41221515f1efe411fba4da2c645bfb441faf972261a618785d3d",
+    "bytes": 13960
+  },
+  "artifact": {
+    "sha256": "0c2b84209aad4e3a1b9b8d74a5d44006b02723db216f7e097c7f8b754ca6d343",
+    "bytes": 726411
+  },
+  "explainer": {
+    "preparedSha256": "1ec1103bd49e6320641236f764bffe1efa8fa41b3bfbe0aa2dd76d37de7a39f4",
+    "dependencies": [
+      {
+        "kind": "diagram-spec",
+        "id": "two-halves",
+        "inline": true,
+        "sha256": "eb76f461966e06cb6ae3548f1296c5fcd84f83264c09851723023cff6d772c0a",
+        "bytes": 2440
+      }
+    ]
+  }
+}

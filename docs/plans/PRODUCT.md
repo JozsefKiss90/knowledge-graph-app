@@ -3,7 +3,7 @@
 <!-- impeccable:product-schema 1 -->
 
 > Impeccable-facing distillation of the governance sources — do not edit those from here.
-> Authority order on conflict: `docs/adr/0001,0002,0006` → `CONTEXT.md` → `CLAUDE.md §Product` / `AGENTS.md §Product` → `.scratch/product-vision/UX-DECISIONS.md` (phase contract).
+> Authority order on conflict: `docs/adr/0001,0002,0006` → `GLOSSARY.md` → `CLAUDE.md §Product` / `AGENTS.md §Product` → `.scratch/product-vision/UX-DECISIONS.md` (phase contract).
 
 ## Platform
 
@@ -40,7 +40,7 @@ Incumbents to beat: the official EU Funding & Tenders portal (authoritative but 
 - **Core 2 (differentiator): the funding landscape** — per call/area, the funded track record in that subject area: funded projects + awarded euros (A2), the organisations behind them read as both diagnostic and partner directory (B2), with the research-field explorer (B5) as the field-first way in. Second-wave surfaces (trend, related calls, country overlay, hop-on) exist but are deliberately staged.
 - **Supporting:** monitoring home/hub (what's new/closing + landscape entry), grounded assistant (cites and acts on the data, recommends but never rules), compare (structure-level, plus call-level compare this phase), timeline filter.
 - **The join is thematic by design (ADR-0001).** CORDIS evidence against a call means *the funded track record in this subject area* — never "the projects this call funded." For an open call, exact-award data is definitionally empty; thematic adjacency is the only honest bridge, and UI language must say "in this area," never imply ownership.
-- **Terminology is binding (CONTEXT.md).** Advertised money is *indicative / on offer* — never "committed," "allocated," "awarded," or "spent." Awarded means real CORDIS euros. Capability label: "Funding landscape"; per-call band: "Funded track record in this area"; "CORDIS" appears user-facing only as source attribution.
+- **Terminology is binding (GLOSSARY.md).** Advertised money is *indicative / on offer* — never "committed," "allocated," "awarded," or "spent." Awarded means real CORDIS euros. Capability label: "Funding landscape"; per-call band: "Funded track record in this area"; "CORDIS" appears user-facing only as source attribution.
 - **"Knowledge graph" is implementation language.** Mechanism words (graph, nodes, edges) are banned user-facing; say "in one place," never "in one graph."
 - **What it is NOT (ADR-0002):** not proposal-writing or submission software; not a publications/citation graph; not a full grants CRM (shortlist/watch yes, pipeline/status/reminders no); not an adjudicator or prediction system (no eligibility rulings, winnability scores, or a single "pick this one" — ranking ≠ verdict).
 - **Undecided:** the user-facing product name and tagline (brand phase). It must carry the domain (European research funding) and the join promise; do not invent a name meanwhile.

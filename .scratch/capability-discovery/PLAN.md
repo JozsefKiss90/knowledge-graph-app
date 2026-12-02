@@ -12,7 +12,7 @@ seams the refactor must prepare for them.
 
 ## Context to load
 
-- `CLAUDE.md`, `docs/plans/CONTEXT.md`
+- `CLAUDE.md`, `GLOSSARY.md`
 - `docs/adr/`, especially ADR-0002 (the "not" list) and ADR-0006 (honesty contract)
 - `Agentic OS tool matrix.xlsx` in the repo root (805 tools, 57 clusters)
 

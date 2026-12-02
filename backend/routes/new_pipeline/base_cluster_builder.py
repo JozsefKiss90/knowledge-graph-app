@@ -92,6 +92,21 @@ class BaseClusterBuilder(ABC):
         "tags_from_description",
     ]
 
+    # Programmes whose grouped JSON carries no genuine destination layer.
+    # WIDERA has none by design; DEP's calls are cascade-funding / FSTP calls
+    # published under a parent DIGITAL topic, so the grouping step keys on the
+    # call title and every "destination" is a 1:1 stand-in for the call inside
+    # it (47 groups, 47 of them named identically to their own call). Emitting
+    # those nodes puts a meaningless layer on the graph -- and any group whose
+    # calls resolve to differently-named Call nodes survives the frontend's
+    # collapseSingleCallDestinations and renders as a lone Destination sitting
+    # among Calls. Build Cluster -[:HAS_CALL]-> Call for these instead.
+    FLAT_CALL_LAYER_CLUSTERS = {"WIDERA", "DEP"}
+
+    @property
+    def has_destination_layer(self) -> bool:
+        return (self.cluster_id or "").strip().upper() not in self.FLAT_CALL_LAYER_CLUSTERS
+
     @property
     @abstractmethod
     def cluster_id(self) -> str: ...          # e.g. "CL2"
@@ -312,9 +327,9 @@ class BaseClusterBuilder(ABC):
         )
 
         # ---------------------------------------------------------
-        # WIDERA special case: no destination layer (Cluster → Call)
+        # Flat programmes: no destination layer (Cluster → Call)
         # ---------------------------------------------------------
-        if (self.cluster_id or "").strip().upper() == "WIDERA":
+        if not self.has_destination_layer:
             for dest in destinations:
                 for call in (dest.get("calls") or []):
                     call_id = self._resolve_call_id(call)

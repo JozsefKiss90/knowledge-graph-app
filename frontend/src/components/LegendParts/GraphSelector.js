@@ -155,7 +155,7 @@ export default function GraphSelector({ cy, graphName, setGraphName, loadFromSto
     }
 
     const built = buildElements(raw);
-    const collapsed = collapseSingleCallDestinations(built);
+    const collapsed = collapseSingleCallDestinations(built, clean);
     const nodes = collapsed?.nodeElements || [];
     const edges = collapsed?.edgeElements || [];
 

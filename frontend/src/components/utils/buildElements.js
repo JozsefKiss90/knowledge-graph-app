@@ -50,6 +50,122 @@ const extractRawEdges = (raw) => {
 };
 
 /**
+ * Programmes that have no destination layer at all.
+ *
+ * WIDERA has none by design. DEP's calls are cascade-funding / FSTP calls
+ * published under a parent DIGITAL topic, so the ingest keyed its groups on the
+ * call title and every "destination" is a 1:1 stand-in for the call inside it.
+ * Mirrors BaseClusterBuilder.FLAT_CALL_LAYER_CLUSTERS on the backend -- keep the
+ * two in step.
+ *
+ * The builder no longer writes those nodes, but a database populated before that
+ * change still holds them, and collapseSingleCallDestinations only removes the
+ * ones whose calls share a display label. For these programmes we do not want a
+ * Destination on screen under ANY circumstances, so the layer is dropped at
+ * render time as well as at build time.
+ */
+export const FLAT_CALL_LAYER_GRAPHS = new Set(["DEP", "WIDERA"]);
+
+const isDestinationData = (d) =>
+  String(d?.type || d?.category || "").toLowerCase() === "destination";
+
+const isCallData = (d) =>
+  String(d?.type || d?.category || "").toLowerCase() === "call";
+
+/**
+ * Drop every destination node and hang its calls off whatever the destination
+ * hung off (the cluster/programme node), so the layer disappears entirely.
+ *
+ * Unlike collapseSingleCallDestinations this keeps every call: nothing is
+ * treated as a duplicate, because there is no destination left to group by.
+ *
+ * Every call is marked `promoted: true`, which is the flag the rest of the app
+ * uses for "this Call belongs on the programme overview". Both hide rules
+ * (NestedGraphController's onCyReady and LegendToggle's shouldDefaultHideCalls)
+ * add `call-hidden` to any `[type = 'Call'][!promoted]` at programme level, and
+ * GraphSelector lists only promoted calls under a programme in the dataset tree.
+ * Without the flag a flattened programme renders as a lone cluster node with
+ * every call hidden. Marking happens even when the graph arrives already flat
+ * (no Destination nodes at all), which is what a database rebuilt by the current
+ * builder returns.
+ */
+export function flattenDestinationLayer({ nodeElements, edgeElements }) {
+  const destIds = new Set();
+  nodeElements.forEach((n) => {
+    if (isDestinationData(n?.data)) destIds.add(n.data.id);
+  });
+
+  // A destination's parent is whatever points at it via HAS_DESTINATION.
+  const parentByDest = new Map();
+  const destByCall = new Map();
+  edgeElements.forEach((e) => {
+    const d = e?.data || {};
+    if ((d.type === "HAS_DESTINATION" || d.category === "HAS_DESTINATION") && destIds.has(d.target)) {
+      parentByDest.set(d.target, d.source);
+    }
+    if ((d.type === "HAS_CALL" || d.category === "HAS_CALL") && destIds.has(d.source)) {
+      destByCall.set(d.target, d.source);
+    }
+  });
+
+  // Orphan destinations (no incoming HAS_DESTINATION) still must not strand
+  // their calls -- fall back to the graph's cluster/root node.
+  const fallbackParent = nodeElements.find((n) => {
+    const t = String(n?.data?.type || n?.data?.category || "").toLowerCase();
+    return t.includes("cluster") || t.includes("root");
+  })?.data?.id;
+
+  const newNodes = [];
+  nodeElements.forEach((n) => {
+    const id = n?.data?.id;
+    if (destIds.has(id)) return;                     // the layer itself goes
+    if (!isCallData(n?.data)) {
+      newNodes.push(n);
+      return;
+    }
+    newNodes.push({
+      ...n,
+      data: { ...n.data, promoted: true, promotedFromDest: destByCall.get(id) || null },
+    });
+  });
+
+  const newEdges = [];
+  const seen = new Set();
+  const push = (edge, source, target, type) => {
+    const key = `${source}->${target}->${type}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    newEdges.push(edge);
+  };
+
+  edgeElements.forEach((e) => {
+    const d = e?.data || {};
+    const isHasCall = d.type === "HAS_CALL" || d.category === "HAS_CALL";
+    const isHasDest = d.type === "HAS_DESTINATION" || d.category === "HAS_DESTINATION";
+
+    if (isHasDest) return;
+
+    if (isHasCall && destIds.has(d.source)) {        // dest -> call becomes parent -> call
+      const parent = parentByDest.get(d.source) || fallbackParent;
+      if (!parent || parent === d.target) return;
+      push(
+        { ...e, data: { ...d, id: `${parent}->${d.target}-flat`, source: parent, target: d.target, type: "HAS_CALL" } },
+        parent,
+        d.target,
+        "HAS_CALL"
+      );
+      return;
+    }
+
+    if (destIds.has(d.source) || destIds.has(d.target)) return;   // any other dangling edge
+
+    push(e, d.source, d.target, d.type || d.category || "");
+  });
+
+  return { nodeElements: newNodes, edgeElements: newEdges };
+}
+
+/**
  * Remove destination nodes that don't have 2+ genuinely different calls.
  * "Different" is determined by call **label/name**, not by node ID — regional
  * variants with the same display name count as one call.
@@ -62,7 +178,13 @@ const extractRawEdges = (raw) => {
  * stay visible on programme overviews.  Duplicate call nodes (same name under
  * a collapsed destination) and their edges are removed.
  */
-export function collapseSingleCallDestinations({ nodeElements, edgeElements }) {
+export function collapseSingleCallDestinations({ nodeElements, edgeElements }, graphKey) {
+  // Flat programmes never show a destination, whatever the data says.
+  const cleanKey = String(graphKey || "").replace(/_cose$/i, "");
+  if (FLAT_CALL_LAYER_GRAPHS.has(cleanKey)) {
+    return flattenDestinationLayer({ nodeElements, edgeElements });
+  }
+
   const destIds = new Set();
   const nodeMap = new Map();
   nodeElements.forEach((n) => {

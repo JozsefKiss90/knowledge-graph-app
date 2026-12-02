@@ -54,7 +54,7 @@ export function useAllCalls(loadFromStore) {
 
       let collapsed;
       try {
-        collapsed = collapseSingleCallDestinations(buildElements(raw));
+        collapsed = collapseSingleCallDestinations(buildElements(raw), key);
       } catch {
         continue;
       }

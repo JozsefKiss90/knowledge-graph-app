@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-capability-map-20261126-131800\\candidate.archify.md",
+    "sha256": "ee01eda9f135aab69083c1137aa6ca919798a6680199cf6c7f0d3e7292654986",
+    "bytes": 11190
+  },
+  "artifact": {
+    "path": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-capability-map-20261126-131800\\capability-map.html",
+    "sha256": "6f6cab63faadb676b8861c409b5193fe00a24db7aa7d8bd2ab7cdbaf6219e998",
+    "bytes": 741897
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "not-run"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-capability-map-20261126-131800\\capability-map.finalize.json",
+    "summaryReceipt": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-capability-map-20261126-131800\\capability-map.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 9995,
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  }
+}

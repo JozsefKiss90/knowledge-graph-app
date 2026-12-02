@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0217c882-996b-449c-a7ad-54bf1704c255",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-capability-map-20261126-131800\\candidate.archify.md",
+  "output": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-capability-map-20261126-131800\\capability-map.html",
+  "specification": {
+    "sha256": "ee01eda9f135aab69083c1137aa6ca919798a6680199cf6c7f0d3e7292654986",
+    "bytes": 11190
+  },
+  "artifact": {
+    "sha256": "6f6cab63faadb676b8861c409b5193fe00a24db7aa7d8bd2ab7cdbaf6219e998",
+    "bytes": 741897
+  },
+  "explainer": {
+    "preparedSha256": "7c02f59af5d3448ab0dc8303d41f9682e8d8b74f54fd2a5f299ea871e9a77acc",
+    "dependencies": [
+      {
+        "kind": "diagram-spec",
+        "id": "capability-map",
+        "inline": true,
+        "sha256": "166420d674b1880ad50f493b4a6bd2f0996e659b95bb6cf1318db4b777f997a2",
+        "bytes": 4055
+      }
+    ]
+  }
+}

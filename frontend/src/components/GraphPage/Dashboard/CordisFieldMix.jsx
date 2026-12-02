@@ -37,7 +37,7 @@ export default function CordisFieldMix({ data, loading, onShowFields }) {
         <div>
           <h3 className="dash-card__title">Funded research domains (CORDIS)</h3>
           <span className="dash-card__subtitle">
-            {fmt(total)} funded projects · top EuroSciVoc domains
+            {fmt(total)} funded projects · interdisciplinary projects count in each domain they touch
           </span>
         </div>
       </div>
@@ -80,9 +80,9 @@ export default function CordisFieldMix({ data, loading, onShowFields }) {
       </div>
 
       <p className="dash-funding__note">
-        Share of funded projects per top-level research domain. A project carries several EuroSciVoc
-        classifications, so domain shares overlap and don't add up to 100%. EU-funded participation, not
-        scientific quality.
+        Share of funded projects touching each top-level EuroSciVoc domain. Research is often
+        interdisciplinary — one project spans several domains — so shares overlap and don't add up to 100%.
+        EU-funded participation, not scientific quality.
       </p>
     </div>
   );

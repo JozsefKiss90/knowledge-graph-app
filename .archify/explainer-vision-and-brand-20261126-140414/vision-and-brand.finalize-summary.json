@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-vision-and-brand-20261126-140414\\candidate.archify.md",
+    "sha256": "d388d368a75c41221515f1efe411fba4da2c645bfb441faf972261a618785d3d",
+    "bytes": 13960
+  },
+  "artifact": {
+    "path": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-vision-and-brand-20261126-140414\\vision-and-brand.html",
+    "sha256": "0c2b84209aad4e3a1b9b8d74a5d44006b02723db216f7e097c7f8b754ca6d343",
+    "bytes": 726411
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "not-run"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-vision-and-brand-20261126-140414\\vision-and-brand.finalize.json",
+    "summaryReceipt": "C:\\Code\\knowledge-graph-app\\.archify\\explainer-vision-and-brand-20261126-140414\\vision-and-brand.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 7204,
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  }
+}

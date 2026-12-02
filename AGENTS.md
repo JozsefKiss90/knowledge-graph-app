@@ -29,7 +29,7 @@ research managers and faculty. All sit on the research-performing-organisation s
 portfolio breadth (manager = widest, advisor = portfolio-of-PIs, faculty/PI = single topic), so
 optimising the home for the advisor's "what's new/closing in my fields" lens serves the others as a
 zoom-out or a filter. Trigger: a new work programme dropped / a deadline's coming / a PI asked what's
-fundable in X. See CONTEXT.md and ADR-0001.
+fundable in X. See GLOSSARY.md and ADR-0001.
 
 **What it is NOT.** (1) Not a proposal-writing/submission tool (points to the official portal, never
 impersonates it). (2) Not a publications/citation graph (funding, not scholarship — the #1 creep-guard
@@ -116,7 +116,7 @@ controls (Min-Similarity slider) are removed, not advertised.
 
 ### Issue tracker
 
-Issues and PRDs are tracked as local markdown files under `.scratch/<feature>/` (no external tracker; external PRs are not a triage surface). See `docs/agents/issue-tracker.md`.
+Issues and specs are tracked as local markdown files under `.scratch/<feature>/` (no external tracker; external PRs are not a triage surface). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -124,6 +124,6 @@ Uses the five canonical triage roles with default names (`needs-triage`, `needs-
 
 ### Domain docs
 
-Single-context layout — one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context layout — one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
 ## Imported Claude Cowork project instructions
